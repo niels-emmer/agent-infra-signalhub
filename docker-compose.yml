@@ -1,0 +1,52 @@
+services:
+  signalhub:
+    image: agent-infra-signalhub:latest
+    container_name: agent-infra-signalhub
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      BIND_HOST: "0.0.0.0"
+      PORT: "8792"
+      DB_PATH: "/data/signalhub.db"
+      # MQTT subscriber (mosquitto on the host)
+      MQTT_URL: "mqtt://192.168.101.252:1883"
+      MQTT_TOPICS: "sensors/power/p1meter/#"
+    ports:
+      # LAN-only: bind exclusively to the homeserver LAN address, never 0.0.0.0.
+      - "192.168.101.252:${PORT:-8792}:8792"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    cpus: 1.0
+    volumes:
+      - signalhub-data:/data
+    networks:
+      - signalhub-net
+    healthcheck:
+      test: ["CMD", "signalhub", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  signalhub-data:
+    name: agent-infra-signalhub-data
+
+networks:
+  # Own bridge network. Not proxy-net, not shared with any other stack.
+  signalhub-net:
+    name: agent-infra-signalhub-net
+    driver: bridge
