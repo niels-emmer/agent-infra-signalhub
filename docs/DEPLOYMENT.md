@@ -1,6 +1,8 @@
 # Deployment — server
 
 Target: `server` (`ssh server`, 192.0.2.10, user `deploy`, amd64).
+
+Placeholders: `server` = host alias, `deploy` = deploy user, `192.0.2.10` = host LAN IP.
 Compose dir: `/home/deploy/docker/agent-infra-signalhub/`.
 URL: `http://192.0.2.10:8792` — LAN only, never behind nginx-proxy-manager.
 

@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "agent-infra-kit"
 version = "0.1.2"
-source = "git+https://github.com/niels-emmer/agent-infra?tag=kit-v0.1.2#5a3aa63fcaa6d8c580c815a970609fed5e9e3a03"
+source = "git+https://github.com/niels-emmer/agent-infra?tag=kit-v0.1.2#db1274b2e803ad53cf03067cb7eb2328d9606753"
 dependencies = [
  "anyhow",
  "axum",

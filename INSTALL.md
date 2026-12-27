@@ -2,7 +2,7 @@
 
 ## Ask your agent
 
-Copy this prompt:
+Copy this prompt (replace `192.0.2.10` with your server's LAN address):
 
 ```
 Install the agent-infra signalhub MCP server for me.
