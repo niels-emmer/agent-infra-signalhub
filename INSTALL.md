@@ -51,3 +51,12 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.
 - Cursor pattern: keep the last seen `id`; pass `after_id` on the next `events_since`/`wait_for_events`.
 - MQTT events look like `mqtt.sensors.power.p1meter.actual_consumption` (subject = raw topic).
 - GitHub events look like `github.push` (subject = repo full_name).
+
+## Offboarding (removing the service)
+
+1. **OpenCode:** remove `mcp.servers.signalhub` from `~/.config/opencode/opencode.json`; delete the `SIGNALHUB_MCP_TOKEN` line from `~/.config/opencode/agent-infra.env`; restart the OpenCode service.
+2. **NanoClaw:** `ncl groups config remove-mcp-server --id <group-id> --name signalhub`; delete `signalhub.token` from the group folder; sync `container.json`; restart the group.
+3. **Keyward:** remove the `signalhub` backend from `KEYWARD_BACKENDS` and delete `/run/secrets/signalhub_token`; restart keyward. Scoped principals that reference `signalhub:*` or `signalhub:<tool>` are revoked or updated.
+4. **Atlas:** unregister the service (`DELETE /v1/services/{id}`).
+5. **Host:** `cd /home/deploy/docker/agent-infra-signalhub && docker compose down`; delete the deploy dir; `docker volume rm agent-infra-signalhub-data` (the event log — delete the data first if you want it gone); `docker rmi agent-infra-signalhub:latest`. If `GITHUB_WEBHOOK_SECRET` was set, drop any public forward to `/webhooks/github` as well.
+6. **Bookkeeping:** remove the rows from gbrain `notes/home-lan-services` and the `agent-infra-signalhub` entry from the environment snapshot.
