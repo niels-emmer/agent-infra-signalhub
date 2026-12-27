@@ -24,6 +24,7 @@ Fallback: build `linux/amd64` on the Mac, `docker save | gzip`, rsync, `docker l
 
 ```
 MCP_TOKEN=<64 hex from `openssl rand -hex 32`>
+LAN_IP=192.0.2.10
 PORT=8792
 PUBLIC_BASE_URL=http://192.0.2.10:8792
 ```

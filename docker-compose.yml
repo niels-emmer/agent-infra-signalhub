@@ -13,8 +13,8 @@ services:
       MQTT_URL: "mqtt://192.0.2.10:1883"
       MQTT_TOPICS: "sensors/power/p1meter/#"
     ports:
-      # LAN-only: bind exclusively to the server LAN address, never 0.0.0.0.
-      - "192.0.2.10:${PORT:-8792}:8792"
+      # LAN-only: bind exclusively to LAN_IP from .env (your host's LAN address), never 0.0.0.0.
+      - "${LAN_IP:?set LAN_IP in .env}:${PORT:-8792}:8792"
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
