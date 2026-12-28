@@ -19,13 +19,14 @@ CLI: `signalhub publish <TYPE> [--subject …] [--payload JSON] [--source …] [
 ## Architecture map
 
 - `src/store.rs` — SQLite `events` table: `publish` (validation, 16 KB payload cap, dedupe_key), `query_since` (filters + cursor), `get_event`, `topics`, `prune`. Type `[a-z0-9_.-]{1,100}`; subject ≤200; source ≤50; dedupe_key ≤100.
-- `src/server.rs` — `SignalhubServer` (rmcp `ServerHandler`), 6 tools (`help`, `publish`, `events_since`, `wait_for_events`, `get_event`, `topics`); `wait_for_events` polls every 500 ms, timeout 1–25 s.
+- `src/server.rs` — `SignalhubServer` (rmcp `ServerHandler`), 6 tools (`help`, `publish`, `events_since`, `wait_for_events`, `get_event`, `topics`); `wait_for_events` polls every 500 ms, timeout 1–25 s. Also carries the MCP `instructions` and the `HELP` text.
+- `AGENT-USAGE.md` — the agent usage contract (when to use signalhub), wrapped in `agent-infra:signalhub:start`/`end` markers so hosts can install it as always-on instructions.
 - `src/webhook.rs` — manual HMAC-SHA256 (RFC 2104, sha2), constant-time compare, `handle_github` (verify `X-Hub-Signature-256`, map `github.<event>`, subject = repo full_name, dedupe `gh:<delivery>`, payload stored if ≤16 KB else a small summary).
 - `src/mqtt.rs` — `rumqttc` subscriber (plain MQTT, `default-features = false` — NO TLS features, avoiding vulnerable old rustls): reconnect loop, `mqtt_event_type` (`mqtt.` + topic with `/`→`.`), payload `{text, value?, topic}`.
 - `src/app.rs` — axum router: `/healthz` (open), `/openapi.json`, `/`, `/mcp` (bearer), `/v1/events` GET+POST, `/v1/events/{id}`, `/v1/topics` (bearer), `/webhooks/github` (POST, HMAC, no bearer; 503 when secret unset). 1 MiB body cap; security headers.
 - `src/config.rs` — env config.
 - `src/main.rs` — CLI + `serve` (hourly prune task, optional MQTT task).
-- Tests: `tests/store.rs` (4), `tests/dispatch.rs` (3), `tests/webhook.rs` (2), unit tests (5: hmac vector, signature, sanitize, mqtt mapping/url parsing).
+- Tests: `tests/store.rs` (4), `tests/dispatch.rs` (4), `tests/webhook.rs` (2), unit tests (5: hmac vector, signature, sanitize, mqtt mapping/url parsing).
 
 ## Invariants / traps
 
@@ -39,6 +40,7 @@ CLI: `signalhub publish <TYPE> [--subject …] [--payload JSON] [--source …] [
 - Docker type cap: 1 MiB body cap on webhook route means large GitHub payloads are refused → acceptable (push/PR payloads are small).
 - Never log tokens/headers/bodies.
 - Start scripts/README/API.md must stay true; update them in the same change that alters a tool, arg or endpoint.
+- **Usage contract stays in sync:** the MCP `instructions`, tool descriptions, `HELP` text and `AGENT-USAGE.md` keep the same when-to-use triggers (waiting → `wait_for_events`/`events_since` instead of sleep-polling; handoffs → `publish` `agent.note`; session start → `events_since`/`topics`). `tests/dispatch.rs` asserts the trigger phrases.
 
 ## Deploy (summary — full runbook in `docs/DEPLOYMENT.md`)
 
@@ -48,6 +50,6 @@ Server (`ssh server`, 192.0.2.10, user `deploy`, internet available 2026-12-26):
 
 ## Pointers
 
-- API contract: `API.md` · Install prompt: `INSTALL.md` · Decisions: `docs/decision-log.md`
+- API contract: `API.md` · Install prompt: `INSTALL.md` · Usage contract: `AGENT-USAGE.md` · Decisions: `docs/decision-log.md`
 - Threat model: `docs/threat-models/signalhub.md`
 - Suite conventions: https://github.com/niels-emmer/agent-infra/blob/main/docs/CONVENTIONS.md

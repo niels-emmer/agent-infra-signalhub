@@ -45,6 +45,43 @@ fn tool_defs_cover_the_public_surface() {
     assert_eq!(names, expected);
 }
 
+#[test]
+fn usage_contract_triggers_are_advertised() {
+    use rmcp::ServerHandler;
+
+    let (server, _dir) = server();
+    let instructions = server
+        .get_info()
+        .instructions
+        .expect("server instructions set");
+    assert!(instructions.contains("INSTEAD of sleep-polling"));
+    assert!(instructions.contains("handoffs"));
+    assert!(instructions.contains("agent.note"));
+
+    let defs = SignalhubServer::tool_defs();
+    let desc = |name: &str| -> String {
+        defs.iter()
+            .find(|t| t.name == name)
+            .and_then(|t| t.description.as_deref())
+            .unwrap_or("")
+            .to_string()
+    };
+    let publish = desc("publish");
+    assert!(publish.contains("handoffs"));
+    assert!(publish.contains("no secrets"));
+    assert!(publish.contains("dedupe_key"));
+    let wait = desc("wait_for_events");
+    assert!(wait.contains("INSTEAD of sleep-polling"));
+    assert!(wait.contains("1-25"));
+    let since = desc("events_since");
+    assert!(since.contains("next_cursor"));
+    assert!(since.contains("agent.*/ci.*/deploy.*"));
+    assert!(desc("topics").contains("before filtering by type"));
+
+    assert!(signalhub::server::HELP.contains("## When to use"));
+    assert!(signalhub::server::HELP.contains("wait_for_events"));
+}
+
 #[tokio::test]
 async fn dispatch_publish_read_topics() {
     let (server, _dir) = server();

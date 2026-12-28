@@ -59,7 +59,7 @@ Rust 1.91 · axum 0.8 · rmcp 3.17 · rusqlite (bundled SQLite, WAL) · rumqttc 
 
 ## Install into your agent
 
-See [INSTALL.md](INSTALL.md). Or:
+See [INSTALL.md](INSTALL.md) and the usage contract in [AGENT-USAGE.md](AGENT-USAGE.md) (when your agent should call signalhub). Or:
 
 ```json
 {
@@ -85,7 +85,7 @@ HTTP commands use `SIGNALHUB_BASE_URL` (default `http://127.0.0.1:$PORT`) and th
 
 ## Testing
 
-`cargo test` — 14 tests: store (4: publish/query/cursor/filters/dedupe/validation/topics/prune), MCP dispatch (3: publish→read→topics, errors, wait timeout+wake), webhook (2: signed delivery + dedupe, invalid/missing signature), unit (5: HMAC RFC4231 vector, signature verify, event sanitize, MQTT mapping, URL parsing). CI: fmt, clippy `-D warnings`, tests, release build, `cargo audit` (one allowed unmaintained warning: `chrono`, transitive via `rmcp`).
+`cargo test` — 15 tests: store (4: publish/query/cursor/filters/dedupe/validation/topics/prune), MCP dispatch (4: publish→read→topics, errors, wait timeout+wake, usage-contract trigger phrases), webhook (2: signed delivery + dedupe, invalid/missing signature), unit (5: HMAC RFC4231 vector, signature verify, event sanitize, MQTT mapping, URL parsing). CI: fmt, clippy `-D warnings`, tests, release build, `cargo audit` (one allowed unmaintained warning: `chrono`, transitive via `rmcp`).
 
 ## Deploy
 

@@ -1,5 +1,13 @@
 # Decision log — signalhub
 
+## 2026-12-28 — agent usage contract (three layers)
+
+- **Problem:** the tools existed but nothing told an agent *when* to reach for signalhub; agents sleep-polled instead of calling `wait_for_events`, and handoffs were not published.
+- **Layer 1 — universal, server-side:** MCP `instructions` (sent on `initialize`), tool descriptions and the `help` text carry the when-to-use triggers. Every MCP client sees them with no install step. `tests/dispatch.rs` asserts the trigger phrases so they cannot drift.
+- **Layer 2 — always-on, install-time:** `AGENT-USAGE.md` holds the same triggers as a delimited block (`agent-infra:signalhub:start`/`end`); `INSTALL.md`'s Ask-your-agent prompt and manual steps copy it into the host's global instructions (OpenCode `instructions` array, or `AGENTS.md`/`CLAUDE.md`). Delimiters make re-install replace the block instead of duplicating it, and offboarding removes it cleanly.
+- **Layer 3 — no cross-service coupling:** signalhub does not reference other agent-infra services or read their config; the combined suite contract lives in the umbrella repo. Each service ships its own block.
+- **Rejected:** a single shared instructions file across services (couples releases); relying on tool descriptions alone (only seen when the agent already decided to call a tool).
+
 ## 2026-12-26 — initial design
 
 - **Store:** append-only `events` table with autoincrement `id` as cursor; `type`, `subject`, `source`, `payload` JSON, `dedupe_key` UNIQUE. Payload cap 16 KB; type `[a-z0-9_.-]{1,100}`. Rejected: separate tables per type / a Postgres queue.

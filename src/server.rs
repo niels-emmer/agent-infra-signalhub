@@ -15,6 +15,14 @@ pub const HELP: &str = r#"# signalhub — durable event inbox for agents
 An append-only event log with cursors, so agents can publish and read signals
 (agent notes, MQTT, GitHub webhooks, CI, health probes…) without polling blindly.
 
+## When to use
+- Waiting for another agent, CI, a webhook, or a long job instead of sleep-polling:
+  `wait_for_events` (≤25 s) or `events_since` (carry `next_cursor`).
+- Sending a handoff, blocker, finding or outcome: `publish` a concise `agent.note`
+  (subject = repo/task; payload small, no secrets or personal data).
+- On session start or when taking over work: `events_since` for relevant
+  `agent.*` / `ci.*` / `deploy.*` events; `topics` to see what is flowing.
+
 ## Tools
 - `publish(type, subject?, payload?, source?, dedupe_key?)` → `{id, duplicate}`.
   `type` = `[a-z0-9_.-]{1,100}` (e.g. `agent.note`, `ci.failed`, `mqtt.sensors.power.p1meter.actual_consumption`).
@@ -60,7 +68,7 @@ impl SignalhubServer {
             ),
             tool(
                 "publish",
-                "Append an event to the log. Returns {id, duplicate}. dedupe_key makes republishing idempotent.",
+                "Use to publish handoffs, blockers, findings and outcomes concisely (e.g. type agent.note, subject repo/task; payload ≤16 KB; no secrets or personal data; dedupe_key makes republishing idempotent). Returns {id, duplicate}.",
                 schema(
                     json!({
                         "type": {"type": "string", "description": "[a-z0-9_.-]{1,100}, e.g. agent.note, ci.failed"},
@@ -74,7 +82,7 @@ impl SignalhubServer {
             ),
             tool(
                 "events_since",
-                "Read events with id > after_id (oldest first), filtered by exact types and/or subject.",
+                "Use at session start/takeover or to catch up on agent.*/ci.*/deploy.* events; oldest first, carry next_cursor. Reads events with id > after_id, filtered by exact types and/or subject.",
                 schema(
                     json!({
                         "after_id": {"type": "integer", "description": "Cursor: last id seen (default 0)"},
@@ -87,7 +95,7 @@ impl SignalhubServer {
             ),
             tool(
                 "wait_for_events",
-                "Block (up to timeout_seconds, max 25) until at least one matching event exists; returns {events, next_cursor, timed_out}.",
+                "Use INSTEAD of sleep-polling while waiting for an agent, CI, a webhook or a long job (timeout 1-25 s). Blocks until at least one matching event exists; returns {events, next_cursor, timed_out}.",
                 schema(
                     json!({
                         "after_id": {"type": "integer", "description": "Cursor (default 0)"},
@@ -100,12 +108,12 @@ impl SignalhubServer {
             ),
             tool(
                 "get_event",
-                "Get one event by id.",
+                "Fetch one event by id when events_since returns it.",
                 schema(json!({"id": {"type": "integer"}}), &["id"]),
             ),
             tool(
                 "topics",
-                "List event types with counts and time ranges.",
+                "Inspect what event types exist and their time ranges (use before filtering by type).",
                 schema(json!({}), &[]),
             ),
         ]
@@ -207,7 +215,7 @@ impl ServerHandler for SignalhubServer {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("signalhub", env!("CARGO_PKG_VERSION")))
             .with_instructions(
-                "Durable event inbox for agents. Call `help` first. Use publish/events_since/wait_for_events/get_event/topics.",
+                "Durable event inbox for agents. Call `help` first. Use INSTEAD of sleep-polling when waiting for another agent, CI, a webhook, or a long job: wait_for_events/events_since. Publish concise messages for handoffs, blockers, findings and outcomes (type agent.note); use get_event/topics to inspect.",
             )
     }
 
